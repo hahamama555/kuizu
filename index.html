@@ -1,1 +1,519 @@
-# kuizu
+
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>有名人クイズ｜LIVE用</title>
+
+<style>
+:root {
+  --navy:#122b4a;
+  --blue:#2878c8;
+  --pale:#edf5ff;
+  --gold:#f3c85b;
+  --ink:#17263b;
+}
+
+* {
+  box-sizing:border-box;
+}
+
+body {
+  margin:0;
+  background:#edf2f8;
+  color:var(--ink);
+  font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;
+}
+
+main {
+  max-width:1000px;
+  margin:auto;
+  padding:16px;
+}
+
+.hero {
+  background:linear-gradient(135deg,#122b4a,#2878c8);
+  color:white;
+  padding:22px;
+  border-radius:20px;
+}
+
+h1 {
+  font-size:clamp(26px,5vw,42px);
+  margin:0;
+}
+
+.hero p {
+  margin:5px 0 0;
+  opacity:.9;
+}
+
+.panel {
+  background:white;
+  border-radius:18px;
+  padding:18px;
+  margin-top:14px;
+  box-shadow:0 5px 20px #17365312;
+}
+
+.row {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+
+.levels button,.btn {
+  border:0;
+  border-radius:12px;
+  padding:12px 16px;
+  font-weight:800;
+  cursor:pointer;
+}
+
+.levels button {
+  background:#e8eef6;
+  color:#243a56;
+  flex:1;
+  min-width:90px;
+}
+
+.levels button.active,.primary {
+  background:var(--blue);
+  color:white;
+}
+
+.btn {
+  background:var(--navy);
+  color:white;
+}
+
+.secondary {
+  background:#e8eef6;
+  color:#243a56;
+}
+
+.gold {
+  background:var(--gold);
+  color:#342700;
+}
+
+.meta {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  color:#607086;
+  font-weight:750;
+}
+
+.question {
+  font-size:clamp(24px,4.4vw,40px);
+  font-weight:900;
+  line-height:1.5;
+  white-space:pre-wrap;
+  margin:22px 0;
+  min-height:100px;
+}
+
+.hint {
+  background:var(--pale);
+  border-left:5px solid var(--blue);
+  border-radius:10px;
+  padding:12px 15px;
+  margin:10px 0;
+  font-size:clamp(16px,2.3vw,20px);
+}
+
+.answer {
+  background:#fff7df;
+  border:2px solid #edcf7c;
+  border-radius:12px;
+  padding:15px;
+  font-size:clamp(22px,3vw,30px);
+  font-weight:900;
+  margin-top:12px;
+}
+
+.hidden {
+  display:none!important;
+}
+
+.small {
+  font-size:13px;
+  color:#687b91;
+}
+
+.score {
+  font-size:19px;
+  font-weight:900;
+}
+
+input,textarea,select {
+  font:inherit;
+  padding:10px;
+  border:1px solid #bdc9d8;
+  border-radius:9px;
+  width:100%;
+}
+
+textarea {
+  min-height:90px;
+}
+
+.admin {
+  display:block;
+}
+
+.stream .admin {
+  display:none;
+}
+
+.stream main {
+  max-width:1200px;
+}
+
+.stream .question {
+  font-size:clamp(32px,6vw,58px);
+  min-height:160px;
+}
+
+.rank {
+  display:flex;
+  justify-content:space-between;
+  padding:7px 0;
+  border-bottom:1px solid #e8edf3;
+}
+
+@media(max-width:560px) {
+  main {
+    padding:9px;
+  }
+
+  .panel {
+    padding:13px;
+  }
+
+  .btn {
+    flex:1;
+  }
+}
+</style>
+</head>
+
+<body>
+<main id="main">
+
+<header class="hero">
+  <h1>有名人クイズ</h1>
+  <p>初級から超上級まで！ ヒントを使ってみんなで挑戦</p>
+</header>
+
+<section class="panel">
+  <div class="meta">
+    <span>難易度を選ぶ</span>
+    <span id="progress">未出題</span>
+  </div>
+
+  <div class="row levels" style="margin-top:12px">
+    <button class="active" data-level="初級">初級</button>
+    <button data-level="中級">中級</button>
+    <button data-level="上級">上級</button>
+    <button data-level="超上級">超上級</button>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="meta">
+    <span id="levelName">初級</span>
+    <span class="score" id="score">正解 0問</span>
+  </div>
+
+  <div class="question" id="question">
+    「次の問題」を押してスタート！
+  </div>
+
+  <div id="hints"></div>
+  <div id="answer" class="answer hidden"></div>
+
+  <div class="row" style="margin-top:15px">
+    <button class="btn secondary" id="hintBtn">ヒントを出す</button>
+    <button class="btn gold" id="answerBtn">答えを見る</button>
+    <button class="btn primary" id="nextBtn">次の問題</button>
+  </div>
+
+  <div class="row" style="margin-top:10px">
+    <button class="btn secondary" id="scoreBtn">正解 +1</button>
+    <button class="btn secondary" id="resetBtn">得点・出題履歴リセット</button>
+    <button class="btn secondary" id="streamBtn">配信用表示 ON/OFF</button>
+  </div>
+
+  <p class="small">
+    「正解 +1」は正解者が出たときに押してください。
+    配信用表示では管理欄が隠れます。
+  </p>
+</section>
+
+<section class="panel">
+  <h2 style="margin-top:0">正解者ランキング</h2>
+
+  <div class="row">
+    <div style="flex:1;min-width:150px">
+      <input id="playerName" placeholder="正解者の名前">
+    </div>
+    <button class="btn primary" id="addPlayer">正解者を追加</button>
+  </div>
+
+  <div id="ranking" style="margin-top:10px" class="small">
+    まだ登録がありません。
+  </div>
+</section>
+
+<section class="panel admin">
+  <h2 style="margin-top:0">問題の追加</h2>
+
+  <p class="small">
+    1行に1問。形式：問題｜ヒント1｜ヒント2｜ヒント3｜答え
+  </p>
+
+  <select id="addLevel">
+    <option>初級</option>
+    <option>中級</option>
+    <option>上級</option>
+    <option>超上級</option>
+  </select>
+
+  <textarea id="newQuestions"
+    placeholder="例：日本人初のノーベル物理学賞受賞者は？｜理論物理学者｜中間子の存在を予言｜1949年に受賞｜湯川秀樹">
+  </textarea>
+
+  <div class="row" style="margin-top:10px">
+    <button class="btn primary" id="addQuestions">問題を追加</button>
+    <button class="btn secondary" id="downloadData">問題データを保存</button>
+  </div>
+
+  <p class="small" id="count"></p>
+</section>
+
+</main>
+
+<script src="questions.js"></script>
+
+<script>
+let level="初級";
+let current=null;
+let hintIndex=0;
+let score=0;
+
+let used={
+  "初級":[],
+  "中級":[],
+  "上級":[],
+  "超上級":[]
+};
+
+let players={};
+
+const $=id=>document.getElementById(id);
+
+function update(){
+  $("score").textContent=`正解 ${score}問`;
+  $("levelName").textContent=level;
+
+  $("progress").textContent=
+    `出題済み ${(used[level]||[]).length} / ${QUESTION_BANK[level].length}`;
+
+  $("count").textContent=
+    Object.entries(QUESTION_BANK)
+      .map(([k,v])=>`${k} ${v.length}問`)
+      .join("　");
+}
+
+function clear(){
+  hintIndex=0;
+  $("hints").innerHTML="";
+  $("answer").classList.add("hidden");
+  $("answer").textContent="";
+}
+
+function next(){
+  let list=QUESTION_BANK[level];
+  let seen=used[level];
+
+  if(seen.length>=list.length){
+    $("question").textContent=
+      "この難易度の問題はすべて出題しました。難易度を変えるか、履歴をリセットしてください。";
+
+    current=null;
+    update();
+    return;
+  }
+
+  let choices=list
+    .map((_,i)=>i)
+    .filter(i=>!seen.includes(i));
+
+  let i=choices[Math.floor(Math.random()*choices.length)];
+
+  seen.push(i);
+  current=list[i];
+
+  $("question").textContent=current[0];
+
+  clear();
+  update();
+}
+
+document.querySelectorAll("[data-level]").forEach(b=>{
+  b.onclick=()=>{
+    level=b.dataset.level;
+
+    document.querySelectorAll("[data-level]")
+      .forEach(x=>x.classList.toggle("active",x===b));
+
+    current=null;
+
+    $("question").textContent="「次の問題」を押してください";
+
+    clear();
+    update();
+  };
+});
+
+$("nextBtn").onclick=next;
+
+$("hintBtn").onclick=()=>{
+  if(!current)return;
+  if(hintIndex>=3)return;
+
+  hintIndex++;
+
+  let d=document.createElement("div");
+  d.className="hint";
+  d.textContent=`ヒント${hintIndex}：${current[hintIndex]}`;
+
+  $("hints").appendChild(d);
+};
+
+$("answerBtn").onclick=()=>{
+  if(!current)return;
+
+  $("answer").textContent="答え："+current[4];
+  $("answer").classList.remove("hidden");
+};
+
+$("scoreBtn").onclick=()=>{
+  score++;
+  update();
+};
+
+$("resetBtn").onclick=()=>{
+  if(!confirm("得点と出題履歴をリセットしますか？"))return;
+
+  score=0;
+
+  used={
+    "初級":[],
+    "中級":[],
+    "上級":[],
+    "超上級":[]
+  };
+
+  current=null;
+
+  $("question").textContent=
+    "リセットしました。「次の問題」を押してください";
+
+  clear();
+  update();
+};
+
+$("streamBtn").onclick=()=>{
+  document.body.classList.toggle("stream");
+};
+
+function renderRank(){
+  let a=Object.entries(players)
+    .sort((x,y)=>y[1]-x[1]);
+
+  $("ranking").innerHTML=a.length
+    ?a.map(([n,s],i)=>
+      `<div class="rank">
+        <span>${i+1}位　${escapeHtml(n)}</span>
+        <b>${s}問</b>
+      </div>`
+    ).join("")
+    :"まだ登録がありません。";
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+$("addPlayer").onclick=()=>{
+  let n=$("playerName").value.trim();
+
+  if(!n)return;
+
+  players[n]=(players[n]||0)+1;
+
+  $("playerName").value="";
+
+  renderRank();
+};
+
+$("addQuestions").onclick=()=>{
+  let lines=$("newQuestions").value
+    .split(/\n/)
+    .map(x=>x.trim())
+    .filter(Boolean);
+
+  let k=$("addLevel").value;
+
+  for(let line of lines){
+    let p=line.split("｜");
+
+    if(p.length!==5){
+      alert("5項目を｜で区切ってください");
+      return;
+    }
+
+    QUESTION_BANK[k].push(p);
+  }
+
+  $("newQuestions").value="";
+
+  update();
+
+  alert(`${lines.length}問追加しました`);
+};
+
+$("downloadData").onclick=()=>{
+  let blob=new Blob(
+    ["const QUESTION_BANK = "+JSON.stringify(QUESTION_BANK,null,2)+";"],
+    {type:"text/javascript"}
+  );
+
+  let a=document.createElement("a");
+
+  a.href=URL.createObjectURL(blob);
+  a.download="questions.js";
+  a.click();
+
+  URL.revokeObjectURL(a.href);
+};
+
+update();
+renderRank();
+
+</script>
+</body>
+</html>
+
